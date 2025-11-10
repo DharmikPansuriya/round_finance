@@ -1,0 +1,68 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5412:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    env_file: .env
+    working_dir: /app/backend
+    command: >
+      sh -c "python manage.py migrate &&
+             gunicorn core.wsgi:application -b 0.0.0.0:8000 -w 1 --reload"
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app/backend:delegated
+
+  sync:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    env_file: .env
+    working_dir: /app/backend
+    command: >
+      sh -c "python manage.py migrate &&
+             while true; do python manage.py sync_bank --hours 6 || true; sleep 3600; done"
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app/backend:delegated
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    env_file: .env
+    working_dir: /app/frontend
+    environment:
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE}
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+      WATCHPACK_POLLING_INTERVAL: "1000"
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app/frontend:delegated
+    command: >
+      npm run dev -- --hostname 0.0.0.0 --port 3000
+
+volumes:
+  db-data:
