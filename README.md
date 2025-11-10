@@ -81,6 +81,11 @@ Finance dashboard with a Django REST backend, Plaid for bank data, and a Next.js
    - Complete the Plaid Link flow (use provided sandbox credentials).
    - The frontend exchanges the `public_token`, triggers a sync, and updates balances, transactions, and analytics.
 
+## Screenshots
+
+![Dashboard summary](docs/screenshots/round_summary.png)
+![Transactions table](docs/screenshots/round_transactions.png)
+
 ## Assumptions & Shortcuts
 
 - Plaid sandbox only; credentials must be set locally. No production auth or OAuth hand-offs.
